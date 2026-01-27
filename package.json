@@ -1,6 +1,6 @@
 {
   "name": "@cc123hh/claude-config-cli",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "Claude API 配置管理工具 - 管理 API URL 和 Token 预设",
   "type": "module",
   "main": "dist/index.js",
