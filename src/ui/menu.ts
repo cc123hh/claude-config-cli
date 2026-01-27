@@ -42,18 +42,18 @@ class ListPromptWithQuit {
   private message: string;
   private hint: string;
   private resolve!: (value: string) => void;
-  private headerLines: number;
+  private renderHeader: (() => void) | null;
 
   constructor(
     message: string,
     choices: { name: string; value: string }[],
     hint: string,
-    headerLines: number = 0
+    renderHeader: (() => void) | null = null
   ) {
     this.message = message;
     this.choices = choices;
     this.hint = hint;
-    this.headerLines = headerLines;
+    this.renderHeader = renderHeader;
     this.rl = readline.createInterface({
       input: process.stdin,
       output: process.stdout,
@@ -75,12 +75,13 @@ class ListPromptWithQuit {
   }
 
   private render(): void {
-    // 移动光标到菜单开始位置（保留标题和配置区域）
-    if (this.headerLines > 0) {
-      process.stdout.write(`\x1b[${this.headerLines};1H`);
+    // 清屏并重新渲染整个界面
+    console.clear();
+
+    // 渲染标题和配置（如果有）
+    if (this.renderHeader) {
+      this.renderHeader();
     }
-    // 清除从当前位置到屏幕底部的内容
-    process.stdout.write("\x1b[J");
 
     console.log(chalk.bold(this.message));
     console.log();
@@ -138,7 +139,9 @@ class ListPromptWithQuit {
 /**
  * 显示主菜单并获取选择（支持 q 键退出）
  */
-export async function showMainMenu(headerLines: number = 0): Promise<MainMenuChoice> {
+export async function showMainMenu(
+  renderHeader: (() => void) | null = null
+): Promise<MainMenuChoice> {
   const prompt = new ListPromptWithQuit(
     "请选择操作:",
     [
@@ -149,7 +152,7 @@ export async function showMainMenu(headerLines: number = 0): Promise<MainMenuCho
       { name: "5) 编辑配置文件", value: "edit_config" },
     ],
     FOOTER_HINT,
-    headerLines
+    renderHeader
   );
 
   return (await prompt.run()) as MainMenuChoice;

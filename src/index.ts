@@ -6,10 +6,11 @@
  */
 
 import { spawn } from "child_process";
-import { ClaudeConfigManager } from "./config/manager.js";
+import { ClaudeConfigManager, ConfigParseError } from "./config/manager.js";
 import { PresetManager } from "./presets/manager.js";
 import * as display from "./ui/display.js";
 import * as menu from "./ui/menu.js";
+import inquirer from "inquirer";
 
 /**
  * 获取默认编辑器（跨平台）
@@ -270,24 +271,22 @@ class ClaudeCli {
   }
 
   /**
-   * 获取标题和配置区域行数
-   */
-  private getHeaderLines(): number {
-    // showHeader: 4行 (3行边框+空行) + showCurrentConfig: 7行 = 11行
-    return 11;
-  }
-
-  /**
    * 主循环
    */
   private async mainLoop(): Promise<void> {
     while (this.running) {
+      // 首次渲染头部
       console.clear();
-      display.showHeader();
       const config = await this.configManager.getCurrentConfig();
+      display.showHeader();
       display.showCurrentConfig(config.url, config.token);
 
-      const choice = await menu.showMainMenu(this.getHeaderLines());
+      // 传递 renderHeader 函数，让菜单在切换时可以重新渲染
+      const choice = await menu.showMainMenu(() => {
+        console.clear();
+        display.showHeader();
+        display.showCurrentConfig(config.url, config.token);
+      });
 
       switch (choice) {
         case "select_preset":
@@ -313,6 +312,59 @@ class ClaudeCli {
   }
 
   /**
+   * 处理配置文件解析错误
+   */
+  private async handleConfigParseError(error: ConfigParseError): Promise<void> {
+    console.clear();
+    console.log(chalk.red("╔══════════════════════════════════════════════════════════╗"));
+    console.log(chalk.red("║              配置文件格式错误                            ║"));
+    console.log(chalk.red("╚══════════════════════════════════════════════════════════╝"));
+    console.log();
+    console.log(chalk.yellow("错误信息:"), error.message);
+    console.log(chalk.yellow("文件路径:"), error.configPath);
+    console.log();
+    console.log("请选择操作:");
+    console.log("  1) 使用编辑器打开配置文件进行修复");
+    console.log("  2) 退出程序，自行修复后重新运行");
+    console.log();
+
+    const { choice } = await inquirer.prompt([
+      {
+        type: "list",
+        name: "choice",
+        message: "请选择:",
+        choices: [
+          { name: "1) 打开编辑器修复", value: "edit" },
+          { name: "2) 退出程序", value: "exit" },
+        ],
+      },
+    ]);
+
+    if (choice === "edit") {
+      console.log(chalk.yellow("\n正在打开编辑器..."));
+      const editor = getDefaultEditor();
+      const child = spawn(editor, [error.configPath], {
+        stdio: "inherit",
+        shell: true,
+      });
+
+      await new Promise<void>((resolve) => {
+        child.on("close", () => {
+          resolve();
+        });
+      });
+
+      // 编辑器关闭后重新尝试运行
+      console.log(chalk.green("\n编辑器已关闭，重新加载配置...\n"));
+      await this.run();
+    } else {
+      console.log(chalk.yellow("\n请手动修复配置文件后重新运行。"));
+      console.log(chalk.gray(`文件路径: ${error.configPath}`));
+      process.exit(1);
+    }
+  }
+
+  /**
    * 运行程序
    */
   async run(): Promise<void> {
@@ -320,6 +372,10 @@ class ClaudeCli {
       await this.checkDependencies();
       await this.mainLoop();
     } catch (error) {
+      if (error instanceof ConfigParseError) {
+        await this.handleConfigParseError(error);
+        return;
+      }
       console.error("程序运行出错:", error);
       process.exit(1);
     }

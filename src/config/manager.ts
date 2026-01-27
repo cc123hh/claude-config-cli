@@ -9,6 +9,19 @@ import os from "os";
 import { ClaudeConfig, ConfigInfo } from "../types.js";
 
 /**
+ * 配置文件解析错误
+ */
+export class ConfigParseError extends Error {
+  constructor(
+    message: string,
+    public readonly configPath: string
+  ) {
+    super(message);
+    this.name = "ConfigParseError";
+  }
+}
+
+/**
  * 获取用户主目录（跨平台）
  */
 function getHomeDir(): string {
@@ -44,6 +57,13 @@ export class ClaudeConfigManager {
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") {
         return { env: {} };
+      }
+      // JSON 解析错误
+      if (error instanceof SyntaxError) {
+        throw new ConfigParseError(
+          `配置文件格式错误: ${error.message}`,
+          this.configPath
+        );
       }
       throw new Error(`读取配置文件失败: ${error}`);
     }
