@@ -109,4 +109,11 @@ export class ClaudeConfigManager {
       return false;
     }
   }
+
+  /**
+   * 获取配置文件路径
+   */
+  getConfigPath(): string {
+    return this.configPath;
+  }
 }

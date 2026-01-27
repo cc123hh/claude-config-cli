@@ -8,8 +8,7 @@
     "ccc": "./dist/index.js"
   },
   "files": [
-    "dist",
-    "presets.json"
+    "dist"
   ],
   "scripts": {
     "build": "tsc",

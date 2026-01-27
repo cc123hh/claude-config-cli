@@ -5,8 +5,17 @@
 
 import fs from "fs/promises";
 import path from "path";
+import os from "os";
 import { Preset, PresetInfo, PresetsFile } from "../types.js";
 import fsSync from "fs";
+
+/**
+ * 获取默认预设文件路径 ~/.claude/presets.json
+ */
+function getDefaultPresetsPath(): string {
+  const homeDir = os.homedir();
+  return path.join(homeDir, ".claude", "presets.json");
+}
 
 /**
  * 预设管理器
@@ -15,7 +24,7 @@ export class PresetManager {
   private presetsPath: string;
 
   constructor(presetsPath?: string) {
-    this.presetsPath = presetsPath || path.join(process.cwd(), "presets.json");
+    this.presetsPath = presetsPath || getDefaultPresetsPath();
   }
 
   /**
@@ -108,11 +117,9 @@ export class PresetManager {
   /**
    * 根据名称查找预设索引
    */
-  findPresetIndex(name: string): number {
-    const presets = JSON.parse(
-      fsSync.readFileSync(this.presetsPath, "utf-8"),
-    ) as PresetsFile;
-    return presets.presets.findIndex((p) => p.name === name);
+  async findPresetIndex(name: string): Promise<number> {
+    const presets = await this.loadPresets();
+    return presets.findIndex((p) => p.name === name);
   }
 
   /**
@@ -132,5 +139,12 @@ export class PresetManager {
       url: p.url,
       token: p.token,
     }));
+  }
+
+  /**
+   * 获取预设文件路径
+   */
+  getPresetsPath(): string {
+    return this.presetsPath;
   }
 }

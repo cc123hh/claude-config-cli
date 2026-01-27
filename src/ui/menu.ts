@@ -6,11 +6,14 @@
 import inquirer from "inquirer";
 import { Preset } from "../types.js";
 import * as display from "./display.js";
+import readline from "readline";
+import { emitKeypressEvents } from "readline";
+import chalk from "chalk";
 
 /**
  * 主菜单选项
  */
-type MainMenuChoice =
+export type MainMenuChoice =
   | "select_preset"
   | "manual_input"
   | "manage_presets"
@@ -21,32 +24,139 @@ type MainMenuChoice =
 /**
  * 预设管理子菜单选项
  */
-type PresetManageChoice = "list" | "add" | "delete" | "edit" | "back";
+export type PresetManageChoice = "list" | "add" | "delete" | "edit" | "open_editor" | "back";
 
 /**
- * 显示主菜单并获取选择
+ * 底部提示信息
  */
-export async function showMainMenu(): Promise<MainMenuChoice> {
-  const { choice } = await inquirer.prompt([
-    {
-      type: "list",
-      name: "choice",
-      message: "请选择操作:",
-      choices: [
-        { name: "1) 从预设配置选择", value: "select_preset" },
-        { name: "2) 手动输入配置", value: "manual_input" },
-        { name: "3) 管理预设配置", value: "manage_presets" },
-        { name: "4) 查看当前配置", value: "view_config" },
-        { name: "5) 编辑配置文件", value: "edit_config" },
-        { name: "6) 退出", value: "exit" },
-      ],
-    },
-  ]);
-  return choice;
+const FOOTER_HINT = "  ↑↓ 切换  |  Enter 确认  |  q 退出";
+const FOOTER_HINT_BACK = "  ↑↓ 切换  |  Enter 确认  |  q 返回";
+
+/**
+ * 自定义列表提示，支持 q 键退出
+ */
+class ListPromptWithQuit {
+  private rl: readline.Interface;
+  private selectedIndex = 0;
+  private choices: { name: string; value: string }[];
+  private message: string;
+  private hint: string;
+  private resolve!: (value: string) => void;
+  private headerLines: number;
+
+  constructor(
+    message: string,
+    choices: { name: string; value: string }[],
+    hint: string,
+    headerLines: number = 0
+  ) {
+    this.message = message;
+    this.choices = choices;
+    this.hint = hint;
+    this.headerLines = headerLines;
+    this.rl = readline.createInterface({
+      input: process.stdin,
+      output: process.stdout,
+    });
+    // Enable keypress events
+    emitKeypressEvents(process.stdin);
+    if (process.stdin.isTTY) {
+      process.stdin.setRawMode(true);
+    }
+  }
+
+  async run(): Promise<string> {
+    return new Promise((resolve) => {
+      this.resolve = resolve;
+      this.render();
+
+      process.stdin.on("keypress", this.onKeypress.bind(this));
+    });
+  }
+
+  private render(): void {
+    // 移动光标到菜单开始位置（保留标题和配置区域）
+    if (this.headerLines > 0) {
+      process.stdout.write(`\x1b[${this.headerLines};1H`);
+    }
+    // 清除从当前位置到屏幕底部的内容
+    process.stdout.write("\x1b[J");
+
+    console.log(chalk.bold(this.message));
+    console.log();
+
+    this.choices.forEach((choice, index) => {
+      if (index === this.selectedIndex) {
+        // 选中项使用绿色高亮
+        console.log(chalk.green("> " + choice.name));
+      } else {
+        console.log("  " + choice.name);
+      }
+    });
+
+    console.log();
+    console.log(chalk.gray(this.hint));
+  }
+
+  private onKeypress(_str: string, key: { name?: string; sequence?: string; ctrl?: boolean }) {
+    if (key.name === "q" || key.sequence === "q") {
+      this.cleanup();
+      this.resolve("exit");
+      return;
+    }
+
+    if (key.name === "up") {
+      this.selectedIndex =
+        this.selectedIndex > 0
+          ? this.selectedIndex - 1
+          : this.choices.length - 1;
+      this.render();
+    } else if (key.name === "down") {
+      this.selectedIndex =
+        this.selectedIndex < this.choices.length - 1
+          ? this.selectedIndex + 1
+          : 0;
+      this.render();
+    } else if (key.name === "return") {
+      this.cleanup();
+      this.resolve(this.choices[this.selectedIndex].value);
+    } else if (key.name === "c" && key.ctrl) {
+      this.cleanup();
+      process.exit(0);
+    }
+  }
+
+  private cleanup(): void {
+    process.stdin.removeListener("keypress", this.onKeypress.bind(this));
+    if (process.stdin.isTTY) {
+      process.stdin.setRawMode(false);
+    }
+    this.rl.close();
+  }
 }
 
 /**
- * 显示预设选择菜单
+ * 显示主菜单并获取选择（支持 q 键退出）
+ */
+export async function showMainMenu(headerLines: number = 0): Promise<MainMenuChoice> {
+  const prompt = new ListPromptWithQuit(
+    "请选择操作:",
+    [
+      { name: "1) 从预设配置选择", value: "select_preset" },
+      { name: "2) 手动输入配置", value: "manual_input" },
+      { name: "3) 管理预设配置", value: "manage_presets" },
+      { name: "4) 查看当前配置", value: "view_config" },
+      { name: "5) 编辑配置文件", value: "edit_config" },
+    ],
+    FOOTER_HINT,
+    headerLines
+  );
+
+  return (await prompt.run()) as MainMenuChoice;
+}
+
+/**
+ * 显示预设选择菜单（支持 q 键返回）
  */
 export async function selectPreset(presets: Preset[]): Promise<Preset | null> {
   if (presets.length === 0) {
@@ -57,40 +167,41 @@ export async function selectPreset(presets: Preset[]): Promise<Preset | null> {
 
   const choices = presets.map((preset, index) => ({
     name: `${index + 1}) ${preset.name}`,
-    value: preset,
+    value: JSON.stringify(preset),
   }));
-  choices.push({ name: "0) 返回主菜单", value: null as unknown as Preset });
 
-  const { selected } = await inquirer.prompt([
-    {
-      type: "list",
-      name: "selected",
-      message: "选择预设配置:",
-      choices,
-    },
-  ]);
-  return selected;
+  const prompt = new ListPromptWithQuit(
+    "选择预设配置:",
+    choices,
+    FOOTER_HINT_BACK
+  );
+
+  const result = await prompt.run();
+  if (result === "exit") {
+    return null;
+  }
+  return JSON.parse(result) as Preset;
 }
 
 /**
- * 显示预设管理子菜单
+ * 显示预设管理子菜单（支持 q 键返回）
  */
 export async function showPresetManageMenu(): Promise<PresetManageChoice> {
-  const { choice } = await inquirer.prompt([
-    {
-      type: "list",
-      name: "choice",
-      message: "管理预设配置:",
-      choices: [
-        { name: "1) 列出所有预设", value: "list" },
-        { name: "2) 添加新预设", value: "add" },
-        { name: "3) 删除预设", value: "delete" },
-        { name: "4) 编辑预设", value: "edit" },
-        { name: "0) 返回主菜单", value: "back" },
-      ],
-    },
-  ]);
-  return choice;
+  const prompt = new ListPromptWithQuit(
+    "管理预设配置:",
+    [
+      { name: "1) 列出所有预设", value: "list" },
+      { name: "2) 添加新预设", value: "add" },
+      { name: "3) 删除预设", value: "delete" },
+      { name: "4) 编辑预设", value: "edit" },
+      { name: "5) 用编辑器打开配置文件", value: "open_editor" },
+    ],
+    FOOTER_HINT_BACK
+  );
+
+  const result = await prompt.run();
+  // q 键映射为 back
+  return (result === "exit" ? "back" : result) as PresetManageChoice;
 }
 
 /**
@@ -193,7 +304,7 @@ export async function addPreset(): Promise<Preset | null> {
 }
 
 /**
- * 删除预设
+ * 删除预设（支持 q 键返回）
  */
 export async function deletePreset(presets: Preset[]): Promise<Preset | null> {
   if (presets.length === 0) {
@@ -204,20 +315,21 @@ export async function deletePreset(presets: Preset[]): Promise<Preset | null> {
 
   const choices = presets.map((preset, index) => ({
     name: `${index + 1}) ${preset.name}`,
-    value: preset,
+    value: JSON.stringify(preset),
   }));
-  choices.push({ name: "0) 返回", value: null as unknown as Preset });
 
-  const { selected } = await inquirer.prompt([
-    {
-      type: "list",
-      name: "selected",
-      message: "选择要删除的预设:",
-      choices,
-    },
-  ]);
+  const prompt = new ListPromptWithQuit(
+    "选择要删除的预设:",
+    choices,
+    FOOTER_HINT_BACK
+  );
 
-  if (!selected) return null;
+  const result = await prompt.run();
+  if (result === "exit") {
+    return null;
+  }
+
+  const selected = JSON.parse(result) as Preset;
 
   const { confirm } = await inquirer.prompt([
     {
@@ -237,7 +349,7 @@ export async function deletePreset(presets: Preset[]): Promise<Preset | null> {
 }
 
 /**
- * 编辑预设
+ * 编辑预设（支持 q 键返回）
  */
 export async function editPreset(
   presets: Preset[],
@@ -250,20 +362,21 @@ export async function editPreset(
 
   const choices = presets.map((preset, index) => ({
     name: `${index + 1}) ${preset.name}`,
-    value: preset,
+    value: JSON.stringify(preset),
   }));
-  choices.push({ name: "0) 返回", value: null as unknown as Preset });
 
-  const { selected } = await inquirer.prompt([
-    {
-      type: "list",
-      name: "selected",
-      message: "选择要编辑的预设:",
-      choices,
-    },
-  ]);
+  const prompt = new ListPromptWithQuit(
+    "选择要编辑的预设:",
+    choices,
+    FOOTER_HINT_BACK
+  );
 
-  if (!selected) return null;
+  const result = await prompt.run();
+  if (result === "exit") {
+    return null;
+  }
+
+  const selected = JSON.parse(result) as Preset;
 
   const { url } = await inquirer.prompt([
     {

@@ -6,28 +6,10 @@
  */
 
 import { spawn } from "child_process";
-import fs from "fs/promises";
-import path from "path";
-import os from "os";
 import { ClaudeConfigManager } from "./config/manager.js";
 import { PresetManager } from "./presets/manager.js";
 import * as display from "./ui/display.js";
 import * as menu from "./ui/menu.js";
-
-/**
- * 获取用户主目录（跨平台）
- */
-function getHomeDir(): string {
-  return (
-    process.env.HOME ||
-    process.env.USERPROFILE ||
-    (process.env.HOMEDRIVE && process.env.HOMEPATH
-      ? process.env.HOMEDRIVE + process.env.HOMEPATH
-      : "") ||
-    os.homedir() ||
-    ""
-  );
-}
 
 /**
  * 获取默认编辑器（跨平台）
@@ -130,6 +112,9 @@ class ClaudeCli {
         case "edit":
           await this.editPreset();
           break;
+        case "open_editor":
+          await this.openPresetsInEditor();
+          break;
         case "back":
           return;
       }
@@ -221,12 +206,40 @@ class ClaudeCli {
   }
 
   /**
+   * 用编辑器打开预设配置文件
+   */
+  private async openPresetsInEditor(): Promise<void> {
+    await this.showMainScreen();
+    const presetsPath = this.presetManager.getPresetsPath();
+
+    // 确保文件存在
+    await this.presetManager.loadPresets();
+
+    console.log(chalk.yellow("即将用编辑器打开预设配置文件..."));
+    console.log(`文件路径: ${presetsPath}`);
+    console.log("");
+    await menu.pressEnterToContinue();
+
+    const editor = getDefaultEditor();
+    const child = spawn(editor, [presetsPath], {
+      stdio: "inherit",
+      shell: true,
+    });
+
+    return new Promise((resolve) => {
+      child.on("close", () => {
+        resolve();
+      });
+    });
+  }
+
+  /**
    * 编辑配置文件
    */
   private async editConfig(): Promise<void> {
     await this.showMainScreen();
     console.log(chalk.yellow("即将打开配置文件..."));
-    const configPath = path.join(getHomeDir(), ".claude", "settings.json");
+    const configPath = this.configManager.getConfigPath();
     console.log(`配置文件路径: ${configPath}`);
     console.log("");
     await menu.pressEnterToContinue();
@@ -257,12 +270,24 @@ class ClaudeCli {
   }
 
   /**
+   * 获取标题和配置区域行数
+   */
+  private getHeaderLines(): number {
+    // showHeader: 4行 (3行边框+空行) + showCurrentConfig: 7行 = 11行
+    return 11;
+  }
+
+  /**
    * 主循环
    */
   private async mainLoop(): Promise<void> {
     while (this.running) {
-      await this.showMainScreen();
-      const choice = await menu.showMainMenu();
+      console.clear();
+      display.showHeader();
+      const config = await this.configManager.getCurrentConfig();
+      display.showCurrentConfig(config.url, config.token);
+
+      const choice = await menu.showMainMenu(this.getHeaderLines());
 
       switch (choice) {
         case "select_preset":
