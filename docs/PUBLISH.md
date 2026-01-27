@@ -53,13 +53,13 @@ npm publish --access public --otp 123456
 
 ```bash
 # 查看包信息
-npm view @cc123hh/claude-config
+npm view @cc123hh/claude-config-cli
 
 # 测试安装
-npm install -g @cc123hh/claude-config
+npm install -g @cc123hh/claude-config-cli
 
 # 或使用 npx 直接运行
-npx @cc123hh/claude-config
+npx @cc123hh/claude-config-cli
 ```
 
 ## 更新版本
@@ -106,7 +106,7 @@ npm 已于 2024 年撤销所有 Classic Token。现在必须使用：
 
 ### Q: 包名已被占用？
 
-使用 scoped 包名，如 `@your-username/claude-config`
+使用 scoped 包名，如 `@your-username/claude-config-cli`
 
 ### Q: 发布失败，提示需要验证邮箱？
 
@@ -115,7 +115,7 @@ npm 已于 2024 年撤销所有 Classic Token。现在必须使用：
 ### Q: 如何撤销发布？
 
 ```bash
-npm unpublish @cc123hh/claude-config@1.0.0 --force
+npm unpublish @cc123hh/claude-config-cli@1.0.0 --force
 ```
 
 ⚠️ 注意：npm 只允许撤销 72 小时内的版本。
@@ -125,29 +125,29 @@ npm unpublish @cc123hh/claude-config@1.0.0 --force
 ### 方式1：npx（无需安装）
 
 ```bash
-npx @cc123hh/claude-config
+npx @cc123hh/claude-config-cli
 ```
 
 ### 方式2：全局安装
 
 ```bash
-npm install -g @cc123hh/claude-config
-claude-config
+npm install -g @cc123hh/claude-config-cli
+claude-config-cli
 ```
 
 ### 方式3：本地安装
 
 ```bash
-npm install @cc123hh/claude-config
-npx claude-config
+npm install @cc123hh/claude-config-cli
+npx claude-config-cli
 ```
 
 ## 包信息
 
-- **名称**: `@cc123hh/claude-config`
+- **名称**: `@cc123hh/claude-config-cli`
 - **版本**: `0.0.1`
 - **入口**: `dist/index.js`
-- **可执行命令**: `claude-config`
+- **可执行命令**: `claude-config-cli`
 - **依赖**: chalk, inquirer
 
 ## CI/CD 自动化发布（可选）

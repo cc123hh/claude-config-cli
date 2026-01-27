@@ -30,7 +30,7 @@ npm login
 
 ### 3. 检查包名是否可用
 
-当前包名：`@cc123hh/claude-config`
+当前包名：`@cc123hh/claude-config-cli`
 
 如果你想使用不带 scope 的名字，需要先检查是否可用：
 
@@ -51,13 +51,13 @@ npm publish --access public
 
 ```bash
 # 查看包信息
-npm view @cc123hh/claude-config
+npm view @cc123hh/claude-config-cli
 
 # 测试安装
-npm install -g @cc123hh/claude-config
+npm install -g @cc123hh/claude-config-cli
 
 # 或使用 npx 直接运行
-npx @cc123hh/claude-config
+npx @cc123hh/claude-config-cli
 ```
 
 ## 更新版本
@@ -94,7 +94,7 @@ npm publish --access public
 ### Q: 如何撤销发布？
 
 ```bash
-npm unpublish @cc123hh/claude-config@1.0.0 --force
+npm unpublish @cc123hh/claude-config-cli@1.0.0 --force
 ```
 
 ⚠️ 注意：npm 只允许撤销 72 小时内的版本。
@@ -104,26 +104,26 @@ npm unpublish @cc123hh/claude-config@1.0.0 --force
 ### 方式1：npx（无需安装）
 
 ```bash
-npx @cc123hh/claude-config
+npx @cc123hh/claude-config-cli
 ```
 
 ### 方式2：全局安装
 
 ```bash
-npm install -g @cc123hh/claude-config
+npm install -g @cc123hh/claude-config-cli
 claude-cli
 ```
 
 ### 方式3：本地安装
 
 ```bash
-npm install @cc123hh/claude-config
+npm install @cc123hh/claude-config-cli
 npx claude-cli
 ```
 
 ## 包信息
 
-- **名称**: `@cc123hh/claude-config`
+- **名称**: `@cc123hh/claude-config-cli`
 - **版本**: `1.0.0`
 - **入口**: `dist/index.js`
 - **可执行命令**: `claude-cli`
