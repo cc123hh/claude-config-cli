@@ -128,7 +128,12 @@ export function showPresetManageMenu(): void {
  * 显示所有预设详情
  */
 export function showAllPresets(
-  presets: Array<{ name: string; url: string; token?: string }>,
+  presets: Array<{
+    name: string;
+    url: string;
+    token?: string;
+    models?: { haiku?: string; sonnet?: string; opus?: string };
+  }>,
 ): void {
   console.log(chalk.bold("所有预设配置:"));
   console.log("");
@@ -150,6 +155,25 @@ export function showAllPresets(
         console.log(chalk.gray(`│   Token: ${maskToken(preset.token)}`));
       } else {
         console.log(chalk.red(`│   Token: (未设置)`));
+      }
+      // 显示模型配置
+      if (preset.models) {
+        console.log(chalk.gray("│   模型:"));
+        console.log(
+          chalk.gray(
+            `│     Haiku:  ${preset.models.haiku || chalk.red("(未设置)")}`,
+          ),
+        );
+        console.log(
+          chalk.gray(
+            `│     Sonnet: ${preset.models.sonnet || chalk.red("(未设置)")}`,
+          ),
+        );
+        console.log(
+          chalk.gray(
+            `│     Opus:   ${preset.models.opus || chalk.red("(未设置)")}`,
+          ),
+        );
       }
       console.log(chalk.gray("│"));
     });

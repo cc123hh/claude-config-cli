@@ -75,16 +75,36 @@ class ClaudeCli {
     await this.showMainScreen();
     display.showApplyConfig(selected.name, selected.url, selected.token);
 
-    await this.configManager.updateConfig(selected.url, selected.token);
+    let models: { haiku?: string; sonnet?: string; opus?: string } | undefined;
 
-    // 直接进入模型配置
-    const currentConfig = await this.configManager.getCurrentConfig();
-    const models = await menu.inputModels({
-      haiku: currentConfig.haikuModel,
-      sonnet: currentConfig.sonnetModel,
-      opus: currentConfig.opusModel,
-    });
-    await this.configManager.updateConfig(selected.url, selected.token, models);
+    if (selected.models) {
+      // 预设中有模型配置，直接使用
+      models = selected.models;
+    } else {
+      // 预设中没有模型配置，询问用户是否添加
+      console.log();
+      const { configModels } = await inquirer.prompt([
+        {
+          type: "confirm",
+          name: "configModels",
+          message: "预设未配置模型，是否为此预设配置模型?",
+          default: false,
+        },
+      ]);
+
+      if (configModels) {
+        models = await menu.inputModels();
+      } else {
+        // 用户选择不添加，清除三个模型配置
+        models = { haiku: "", sonnet: "", opus: "" };
+      }
+    }
+
+    await this.configManager.updateConfig(
+      selected.url,
+      selected.token,
+      models,
+    );
 
     display.showSuccess("配置已更新!");
     await menu.pressEnterToContinue();
