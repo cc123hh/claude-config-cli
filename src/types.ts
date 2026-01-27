@@ -9,6 +9,9 @@ export interface ClaudeConfig {
   env: {
     ANTHROPIC_BASE_URL?: string;
     ANTHROPIC_AUTH_TOKEN?: string;
+    ANTHROPIC_DEFAULT_HAIKU_MODEL?: string;
+    ANTHROPIC_DEFAULT_SONNET_MODEL?: string;
+    ANTHROPIC_DEFAULT_OPUS_MODEL?: string;
   };
 }
 
@@ -19,6 +22,11 @@ export interface Preset {
   name: string;
   url: string;
   token?: string;
+  models?: {
+    haiku?: string;
+    sonnet?: string;
+    opus?: string;
+  };
 }
 
 /**
@@ -34,6 +42,9 @@ export interface PresetsFile {
 export interface ConfigInfo {
   url?: string;
   token?: string;
+  haikuModel?: string;
+  sonnetModel?: string;
+  opusModel?: string;
 }
 
 /**

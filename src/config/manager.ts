@@ -14,7 +14,7 @@ import { ClaudeConfig, ConfigInfo } from "../types.js";
 export class ConfigParseError extends Error {
   constructor(
     message: string,
-    public readonly configPath: string
+    public readonly configPath: string,
   ) {
     super(message);
     this.name = "ConfigParseError";
@@ -62,7 +62,7 @@ export class ClaudeConfigManager {
       if (error instanceof SyntaxError) {
         throw new ConfigParseError(
           `配置文件格式错误: ${error.message}`,
-          this.configPath
+          this.configPath,
         );
       }
       throw new Error(`读取配置文件失败: ${error}`);
@@ -85,13 +85,44 @@ export class ClaudeConfigManager {
   /**
    * 更新配置
    */
-  async updateConfig(url?: string, token?: string): Promise<void> {
+  async updateConfig(
+    url?: string,
+    token?: string,
+    models?: {
+      haiku?: string;
+      sonnet?: string;
+      opus?: string;
+    },
+  ): Promise<void> {
     const config = await this.readConfig();
     if (url) {
       config.env.ANTHROPIC_BASE_URL = url;
     }
     if (token) {
       config.env.ANTHROPIC_AUTH_TOKEN = token;
+    }
+    if (models) {
+      if (models.haiku !== undefined) {
+        if (models.haiku) {
+          config.env.ANTHROPIC_DEFAULT_HAIKU_MODEL = models.haiku;
+        } else {
+          delete config.env.ANTHROPIC_DEFAULT_HAIKU_MODEL;
+        }
+      }
+      if (models.sonnet !== undefined) {
+        if (models.sonnet) {
+          config.env.ANTHROPIC_DEFAULT_SONNET_MODEL = models.sonnet;
+        } else {
+          delete config.env.ANTHROPIC_DEFAULT_SONNET_MODEL;
+        }
+      }
+      if (models.opus !== undefined) {
+        if (models.opus) {
+          config.env.ANTHROPIC_DEFAULT_OPUS_MODEL = models.opus;
+        } else {
+          delete config.env.ANTHROPIC_DEFAULT_OPUS_MODEL;
+        }
+      }
     }
     await this.writeConfig(config);
   }
@@ -104,6 +135,9 @@ export class ClaudeConfigManager {
     return {
       url: config.env.ANTHROPIC_BASE_URL,
       token: config.env.ANTHROPIC_AUTH_TOKEN,
+      haikuModel: config.env.ANTHROPIC_DEFAULT_HAIKU_MODEL,
+      sonnetModel: config.env.ANTHROPIC_DEFAULT_SONNET_MODEL,
+      opusModel: config.env.ANTHROPIC_DEFAULT_OPUS_MODEL,
     };
   }
 

@@ -25,7 +25,15 @@ export function showDivider(): void {
 /**
  * 显示当前配置
  */
-export function showCurrentConfig(url?: string, token?: string): void {
+export function showCurrentConfig(
+  url?: string,
+  token?: string,
+  models?: {
+    haiku?: string;
+    sonnet?: string;
+    opus?: string;
+  },
+): void {
   console.log(chalk.blue.bold("当前配置:"));
   showDivider();
 
@@ -40,6 +48,26 @@ export function showCurrentConfig(url?: string, token?: string): void {
     console.log(chalk.yellow(`Token:   ${masked}`));
   } else {
     console.log(chalk.red("Token:   未设置"));
+  }
+
+  if (models) {
+    console.log(chalk.gray("├────────────────────────────────────────────┤"));
+    console.log(chalk.blue.bold("模型配置:"));
+    if (models.haiku) {
+      console.log(chalk.yellow(`Haiku:   ${models.haiku}`));
+    } else {
+      console.log(chalk.red("Haiku:   未设置"));
+    }
+    if (models.sonnet) {
+      console.log(chalk.yellow(`Sonnet:  ${models.sonnet}`));
+    } else {
+      console.log(chalk.red("Sonnet:  未设置"));
+    }
+    if (models.opus) {
+      console.log(chalk.yellow(`Opus:    ${models.opus}`));
+    } else {
+      console.log(chalk.red("Opus:    未设置"));
+    }
   }
 
   console.log(chalk.gray("└────────────────────────────────────────────┘"));
@@ -188,14 +216,6 @@ export function showApplyConfig(
   if (token) {
     console.log(chalk.yellow(`Token:    ${maskToken(token)}`));
   }
-  console.log("");
-}
-
-/**
- * 显示手动输入提示
- */
-export function showManualInput(): void {
-  console.log(chalk.bold("手动输入配置"));
   console.log("");
 }
 

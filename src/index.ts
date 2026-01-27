@@ -56,7 +56,11 @@ class ClaudeCli {
     console.clear();
     display.showHeader();
     const config = await this.configManager.getCurrentConfig();
-    display.showCurrentConfig(config.url, config.token);
+    display.showCurrentConfig(config.url, config.token, {
+      haiku: config.haikuModel,
+      sonnet: config.sonnetModel,
+      opus: config.opusModel,
+    });
   }
 
   /**
@@ -72,22 +76,16 @@ class ClaudeCli {
     display.showApplyConfig(selected.name, selected.url, selected.token);
 
     await this.configManager.updateConfig(selected.url, selected.token);
-    display.showSuccess("配置已更新!");
-    await menu.pressEnterToContinue();
-  }
 
-  /**
-   * 手动输入配置
-   */
-  private async manualInput(): Promise<void> {
-    await this.showMainScreen();
-    display.showManualInput();
+    // 直接进入模型配置
+    const currentConfig = await this.configManager.getCurrentConfig();
+    const models = await menu.inputModels({
+      haiku: currentConfig.haikuModel,
+      sonnet: currentConfig.sonnetModel,
+      opus: currentConfig.opusModel,
+    });
+    await this.configManager.updateConfig(selected.url, selected.token, models);
 
-    const result = await menu.inputConfig();
-    if (!result) return;
-
-    await this.showMainScreen();
-    await this.configManager.updateConfig(result.url, result.token);
     display.showSuccess("配置已更新!");
     await menu.pressEnterToContinue();
   }
@@ -190,23 +188,6 @@ class ClaudeCli {
   }
 
   /**
-   * 查看当前配置
-   */
-  private async viewConfig(): Promise<void> {
-    await this.showMainScreen();
-    const config = await this.configManager.getCurrentConfig();
-    console.log("完整配置信息:");
-    console.log(chalk.yellow(`URL:   ${config.url || "(未设置)"}`));
-    if (config.token) {
-      console.log(chalk.yellow(`Token: ${display.maskToken(config.token)}`));
-    } else {
-      console.log(chalk.red("Token: (未设置)"));
-    }
-    console.log("");
-    await menu.pressEnterToContinue();
-  }
-
-  /**
    * 用编辑器打开预设配置文件
    */
   private async openPresetsInEditor(): Promise<void> {
@@ -279,27 +260,29 @@ class ClaudeCli {
       console.clear();
       const config = await this.configManager.getCurrentConfig();
       display.showHeader();
-      display.showCurrentConfig(config.url, config.token);
+      display.showCurrentConfig(config.url, config.token, {
+        haiku: config.haikuModel,
+        sonnet: config.sonnetModel,
+        opus: config.opusModel,
+      });
 
       // 传递 renderHeader 函数，让菜单在切换时可以重新渲染
       const choice = await menu.showMainMenu(() => {
         console.clear();
         display.showHeader();
-        display.showCurrentConfig(config.url, config.token);
+        display.showCurrentConfig(config.url, config.token, {
+          haiku: config.haikuModel,
+          sonnet: config.sonnetModel,
+          opus: config.opusModel,
+        });
       });
 
       switch (choice) {
         case "select_preset":
           await this.selectPreset();
           break;
-        case "manual_input":
-          await this.manualInput();
-          break;
         case "manage_presets":
           await this.managePresets();
-          break;
-        case "view_config":
-          await this.viewConfig();
           break;
         case "edit_config":
           await this.editConfig();
@@ -316,9 +299,15 @@ class ClaudeCli {
    */
   private async handleConfigParseError(error: ConfigParseError): Promise<void> {
     console.clear();
-    console.log(chalk.red("╔══════════════════════════════════════════════════════════╗"));
-    console.log(chalk.red("║              配置文件格式错误                            ║"));
-    console.log(chalk.red("╚══════════════════════════════════════════════════════════╝"));
+    console.log(
+      chalk.red("╔══════════════════════════════════════════════════════════╗"),
+    );
+    console.log(
+      chalk.red("║              配置文件格式错误                            ║"),
+    );
+    console.log(
+      chalk.red("╚══════════════════════════════════════════════════════════╝"),
+    );
     console.log();
     console.log(chalk.yellow("错误信息:"), error.message);
     console.log(chalk.yellow("文件路径:"), error.configPath);

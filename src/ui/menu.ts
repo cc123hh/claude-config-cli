@@ -15,16 +15,20 @@ import chalk from "chalk";
  */
 export type MainMenuChoice =
   | "select_preset"
-  | "manual_input"
   | "manage_presets"
-  | "view_config"
   | "edit_config"
   | "exit";
 
 /**
  * 预设管理子菜单选项
  */
-export type PresetManageChoice = "list" | "add" | "delete" | "edit" | "open_editor" | "back";
+export type PresetManageChoice =
+  | "list"
+  | "add"
+  | "delete"
+  | "edit"
+  | "open_editor"
+  | "back";
 
 /**
  * 底部提示信息
@@ -43,12 +47,16 @@ class ListPromptWithQuit {
   private hint: string;
   private resolve!: (value: string) => void;
   private renderHeader: (() => void) | null;
+  private boundOnKeypress: (
+    _str: string,
+    key: { name?: string; sequence?: string; ctrl?: boolean },
+  ) => void;
 
   constructor(
     message: string,
     choices: { name: string; value: string }[],
     hint: string,
-    renderHeader: (() => void) | null = null
+    renderHeader: (() => void) | null = null,
   ) {
     this.message = message;
     this.choices = choices;
@@ -58,6 +66,8 @@ class ListPromptWithQuit {
       input: process.stdin,
       output: process.stdout,
     });
+    // 预先绑定 onKeypress 方法，确保添加和移除时使用同一个函数引用
+    this.boundOnKeypress = this.onKeypress.bind(this);
     // Enable keypress events
     emitKeypressEvents(process.stdin);
     if (process.stdin.isTTY) {
@@ -70,7 +80,7 @@ class ListPromptWithQuit {
       this.resolve = resolve;
       this.render();
 
-      process.stdin.on("keypress", this.onKeypress.bind(this));
+      process.stdin.on("keypress", this.boundOnKeypress);
     });
   }
 
@@ -99,7 +109,10 @@ class ListPromptWithQuit {
     console.log(chalk.gray(this.hint));
   }
 
-  private onKeypress(_str: string, key: { name?: string; sequence?: string; ctrl?: boolean }) {
+  private onKeypress(
+    _str: string,
+    key: { name?: string; sequence?: string; ctrl?: boolean },
+  ) {
     if (key.name === "q" || key.sequence === "q") {
       this.cleanup();
       this.resolve("exit");
@@ -128,7 +141,7 @@ class ListPromptWithQuit {
   }
 
   private cleanup(): void {
-    process.stdin.removeListener("keypress", this.onKeypress.bind(this));
+    process.stdin.removeListener("keypress", this.boundOnKeypress);
     if (process.stdin.isTTY) {
       process.stdin.setRawMode(false);
     }
@@ -140,19 +153,17 @@ class ListPromptWithQuit {
  * 显示主菜单并获取选择（支持 q 键退出）
  */
 export async function showMainMenu(
-  renderHeader: (() => void) | null = null
+  renderHeader: (() => void) | null = null,
 ): Promise<MainMenuChoice> {
   const prompt = new ListPromptWithQuit(
     "请选择操作:",
     [
       { name: "1) 从预设配置选择", value: "select_preset" },
-      { name: "2) 手动输入配置", value: "manual_input" },
-      { name: "3) 管理预设配置", value: "manage_presets" },
-      { name: "4) 查看当前配置", value: "view_config" },
-      { name: "5) 编辑配置文件", value: "edit_config" },
+      { name: "2) 管理预设配置", value: "manage_presets" },
+      { name: "3) 编辑配置文件", value: "edit_config" },
     ],
     FOOTER_HINT,
-    renderHeader
+    renderHeader,
   );
 
   return (await prompt.run()) as MainMenuChoice;
@@ -176,7 +187,7 @@ export async function selectPreset(presets: Preset[]): Promise<Preset | null> {
   const prompt = new ListPromptWithQuit(
     "选择预设配置:",
     choices,
-    FOOTER_HINT_BACK
+    FOOTER_HINT_BACK,
   );
 
   const result = await prompt.run();
@@ -199,64 +210,12 @@ export async function showPresetManageMenu(): Promise<PresetManageChoice> {
       { name: "4) 编辑预设", value: "edit" },
       { name: "5) 用编辑器打开配置文件", value: "open_editor" },
     ],
-    FOOTER_HINT_BACK
+    FOOTER_HINT_BACK,
   );
 
   const result = await prompt.run();
   // q 键映射为 back
   return (result === "exit" ? "back" : result) as PresetManageChoice;
-}
-
-/**
- * 手动输入配置
- */
-export async function inputConfig(): Promise<{
-  url: string;
-  token: string;
-} | null> {
-  const { url } = await inquirer.prompt([
-    {
-      type: "input",
-      name: "url",
-      message: "请输入 Base URL:",
-      validate: (input: string) => {
-        if (!input.trim()) {
-          return "URL 不能为空";
-        }
-        return true;
-      },
-    },
-  ]);
-
-  const { token } = await inquirer.prompt([
-    {
-      type: "input",
-      name: "token",
-      message: "请输入 API Token:",
-      validate: (input: string) => {
-        if (!input.trim()) {
-          return "Token 不能为空";
-        }
-        return true;
-      },
-    },
-  ]);
-
-  const { confirm } = await inquirer.prompt([
-    {
-      type: "confirm",
-      name: "confirm",
-      message: `确认应用以下配置?\nURL: ${url}\nToken: ${display.maskToken(token)}`,
-      default: false,
-    },
-  ]);
-
-  if (!confirm) {
-    display.showWarning("已取消");
-    return null;
-  }
-
-  return { url: url.trim(), token: token.trim() };
 }
 
 /**
@@ -299,10 +258,30 @@ export async function addPreset(): Promise<Preset | null> {
     },
   ]);
 
+  // 询问是否配置模型
+  console.clear();
+  console.log(chalk.cyan.bold("─ 模型配置 ─"));
+  console.log();
+
+  const { configModels } = await inquirer.prompt([
+    {
+      type: "confirm",
+      name: "configModels",
+      message: "是否为预设配置模型?",
+      default: false,
+    },
+  ]);
+
+  let models: { haiku?: string; sonnet?: string; opus?: string } | undefined;
+  if (configModels) {
+    models = await inputModels();
+  }
+
   return {
     name: name.trim(),
     url: url.trim(),
     token: token.trim() || undefined,
+    models,
   };
 }
 
@@ -324,7 +303,7 @@ export async function deletePreset(presets: Preset[]): Promise<Preset | null> {
   const prompt = new ListPromptWithQuit(
     "选择要删除的预设:",
     choices,
-    FOOTER_HINT_BACK
+    FOOTER_HINT_BACK,
   );
 
   const result = await prompt.run();
@@ -371,7 +350,7 @@ export async function editPreset(
   const prompt = new ListPromptWithQuit(
     "选择要编辑的预设:",
     choices,
-    FOOTER_HINT_BACK
+    FOOTER_HINT_BACK,
   );
 
   const result = await prompt.run();
@@ -399,12 +378,43 @@ export async function editPreset(
     },
   ]);
 
+  // 配置模型
+  console.clear();
+  console.log(chalk.cyan.bold("─ 模型配置 ─"));
+  console.log();
+  console.log(chalk.yellow("当前预设的模型配置:"));
+  console.log(
+    chalk.gray(`  Haiku:  ${selected.models?.haiku || chalk.red("(未设置)")}`),
+  );
+  console.log(
+    chalk.gray(`  Sonnet: ${selected.models?.sonnet || chalk.red("(未设置)")}`),
+  );
+  console.log(
+    chalk.gray(`  Opus:   ${selected.models?.opus || chalk.red("(未设置)")}`),
+  );
+  console.log();
+
+  const { configModels } = await inquirer.prompt([
+    {
+      type: "confirm",
+      name: "configModels",
+      message: "是否配置模型?",
+      default: false,
+    },
+  ]);
+
+  let models = selected.models;
+  if (configModels) {
+    models = await inputModels(selected.models);
+  }
+
   return {
     original: selected,
     updated: {
       name: selected.name,
       url: url.trim(),
       token: token.trim() || undefined,
+      models,
     },
   };
 }
@@ -420,6 +430,82 @@ export async function waitForContinue(): Promise<void> {
       message: "按回车键继续...",
     },
   ]);
+}
+
+/**
+ * 模型配置菜单选项
+ */
+export type ModelConfigChoice = "haiku" | "sonnet" | "opus" | "done";
+
+/**
+ * 模型配置子菜单
+ */
+export async function inputModels(currentModels?: {
+  haiku?: string;
+  sonnet?: string;
+  opus?: string;
+}): Promise<{
+  haiku?: string;
+  sonnet?: string;
+  opus?: string;
+}> {
+  const models = {
+    haiku: currentModels?.haiku,
+    sonnet: currentModels?.sonnet,
+    opus: currentModels?.opus,
+  };
+
+  while (true) {
+    display.showSection("模型配置");
+    console.log(chalk.yellow("当前模型配置:"));
+    console.log(
+      chalk.gray(`  Haiku:  ${models.haiku || chalk.red("(未设置)")}`),
+    );
+    console.log(
+      chalk.gray(`  Sonnet: ${models.sonnet || chalk.red("(未设置)")}`),
+    );
+    console.log(
+      chalk.gray(`  Opus:   ${models.opus || chalk.red("(未设置)")}`),
+    );
+    console.log("");
+
+    const { choice } = await inquirer.prompt([
+      {
+        type: "list",
+        name: "choice",
+        message: "请选择:",
+        choices: [
+          { name: "1) 配置 Haiku 模型", value: "haiku" },
+          { name: "2) 配置 Sonnet 模型", value: "sonnet" },
+          { name: "3) 配置 Opus 模型", value: "opus" },
+          { name: "4) 完成配置", value: "done" },
+        ],
+      },
+    ]);
+
+    if (choice === "done") {
+      return models;
+    }
+
+    const modelName =
+      choice === "haiku" ? "Haiku" : choice === "sonnet" ? "Sonnet" : "Opus";
+    const currentValue = models[choice as keyof typeof models];
+
+    const { value } = await inquirer.prompt([
+      {
+        type: "input",
+        name: "value",
+        message: `输入 ${modelName} 模型名称:`,
+        default: currentValue || "",
+      },
+    ]);
+
+    if (value.trim()) {
+      models[choice as keyof typeof models] = value.trim();
+    } else {
+      delete models[choice as keyof typeof models];
+    }
+  }
 }
 
 /**
