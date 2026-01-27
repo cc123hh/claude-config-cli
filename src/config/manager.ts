@@ -1,0 +1,101 @@
+/**
+ * Claude 配置管理模块
+ * 负责读取和更新 ~/.claude/settings.json
+ */
+
+import fs from "fs/promises";
+import path from "path";
+import { ClaudeConfig, ConfigInfo } from "../types.js";
+
+/**
+ * Claude 配置管理器
+ */
+export class ClaudeConfigManager {
+  private configPath: string;
+
+  constructor(configPath?: string) {
+    this.configPath =
+      configPath ||
+      path.join(
+        process.env.HOME || process.env.USERPROFILE || "",
+        ".claude",
+        "settings.json",
+      );
+  }
+
+  /**
+   * 读取配置文件
+   */
+  async readConfig(): Promise<ClaudeConfig> {
+    try {
+      const content = await fs.readFile(this.configPath, "utf-8");
+      return JSON.parse(content);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+        return { env: {} };
+      }
+      throw new Error(`读取配置文件失败: ${error}`);
+    }
+  }
+
+  /**
+   * 写入配置文件
+   */
+  async writeConfig(config: ClaudeConfig): Promise<void> {
+    const dir = path.dirname(this.configPath);
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(
+      this.configPath,
+      JSON.stringify(config, null, 2),
+      "utf-8",
+    );
+  }
+
+  /**
+   * 更新配置
+   */
+  async updateConfig(url?: string, token?: string): Promise<void> {
+    const config = await this.readConfig();
+    if (url) {
+      config.env.ANTHROPIC_BASE_URL = url;
+    }
+    if (token) {
+      config.env.ANTHROPIC_AUTH_TOKEN = token;
+    }
+    await this.writeConfig(config);
+  }
+
+  /**
+   * 获取当前配置
+   */
+  async getCurrentConfig(): Promise<ConfigInfo> {
+    const config = await this.readConfig();
+    return {
+      url: config.env.ANTHROPIC_BASE_URL,
+      token: config.env.ANTHROPIC_AUTH_TOKEN,
+    };
+  }
+
+  /**
+   * Token 脱敏处理
+   * 例如: aab6c231...jXkxrAN
+   */
+  static maskToken(token: string): string {
+    if (!token || token.length <= 12) {
+      return "****";
+    }
+    return `${token.slice(0, 8)}...${token.slice(-4)}`;
+  }
+
+  /**
+   * 检查配置文件是否存在
+   */
+  async exists(): Promise<boolean> {
+    try {
+      await fs.access(this.configPath);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}

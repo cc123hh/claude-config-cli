@@ -1,0 +1,47 @@
+{
+  "name": "@cc123hh/claude-code-config-cli",
+  "version": "0.0.1",
+  "description": "Claude Code 配置管理工具 - Node.js/TypeScript 版本",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "claude-code-config": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "presets.json"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node src/index.ts",
+    "start": "node dist/index.js",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "claude",
+    "anthropic",
+    "cli",
+    "config",
+    "manager"
+  ],
+  "author": "cc123hh",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cc123hh/claude-code-config-cli.git"
+  },
+  "bugs": {
+    "url": "https://github.com/cc123hh/claude-code-config-cli/issues"
+  },
+  "homepage": "https://github.com/cc123hh/claude-code-config-cli#readme",
+  "dependencies": {
+    "chalk": "^5.3.0",
+    "inquirer": "^9.2.0"
+  },
+  "devDependencies": {
+    "@types/inquirer": "^9.0.7",
+    "@types/node": "^20.11.0",
+    "typescript": "^5.3.3",
+    "ts-node": "^10.9.2"
+  }
+}
