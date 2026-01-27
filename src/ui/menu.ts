@@ -503,7 +503,8 @@ export async function inputModels(currentModels?: {
     if (value.trim()) {
       models[choice as keyof typeof models] = value.trim();
     } else {
-      delete models[choice as keyof typeof models];
+      // 设置为空字符串，让 updateConfig 能正确清除配置
+      models[choice as keyof typeof models] = "";
     }
   }
 }

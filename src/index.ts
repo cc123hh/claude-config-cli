@@ -77,7 +77,11 @@ class ClaudeCli {
 
     let models: { haiku?: string; sonnet?: string; opus?: string } | undefined;
 
-    if (selected.models) {
+    // 检查预设中是否有有效的模型配置（至少有一个模型名称）
+    const hasValidModels = selected.models &&
+      (selected.models.haiku || selected.models.sonnet || selected.models.opus);
+
+    if (hasValidModels) {
       // 预设中有模型配置，直接使用
       models = selected.models;
     } else {
