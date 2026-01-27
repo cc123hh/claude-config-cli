@@ -17,14 +17,14 @@ Claude Code CLI 配置管理工具的 Node.js/TypeScript 重构版本，提供�
 ### 方式一：直接使用 npx（推荐）
 
 ```bash
-npx claude-cli
+npx @cc123hh/claude-config
 ```
 
 ### 方式二：全局安装
 
 ```bash
-npm install -g claude-cli
-claude-cli
+npm install -g @cc123hh/claude-config
+claude-config
 ```
 
 ### 方式三：本地开发
