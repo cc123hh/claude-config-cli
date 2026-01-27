@@ -10,7 +10,7 @@ import chalk from "chalk";
  */
 export function showHeader(): void {
   console.log(chalk.cyan.bold("╔════════════════════════════════════════╗"));
-  console.log(chalk.cyan.bold("║    Claude Code 配置管理工具              ║"));
+  console.log(chalk.cyan.bold("║    Claude API 配置管理工具               ║"));
   console.log(chalk.cyan.bold("╚════════════════════════════════════════╝"));
   console.log("");
 }

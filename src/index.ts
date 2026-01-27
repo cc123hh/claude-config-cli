@@ -1,17 +1,45 @@
 #!/usr/bin/env node
 
 /**
- * Claude Code CLI 配置管理工具
+ * Claude API 配置管理工具
  * Node.js/TypeScript 版本
  */
 
 import { spawn } from "child_process";
 import fs from "fs/promises";
 import path from "path";
+import os from "os";
 import { ClaudeConfigManager } from "./config/manager.js";
 import { PresetManager } from "./presets/manager.js";
 import * as display from "./ui/display.js";
 import * as menu from "./ui/menu.js";
+
+/**
+ * 获取用户主目录（跨平台）
+ */
+function getHomeDir(): string {
+  return (
+    process.env.HOME ||
+    process.env.USERPROFILE ||
+    (process.env.HOMEDRIVE && process.env.HOMEPATH
+      ? process.env.HOMEDRIVE + process.env.HOMEPATH
+      : "") ||
+    os.homedir() ||
+    ""
+  );
+}
+
+/**
+ * 获取默认编辑器（跨平台）
+ */
+function getDefaultEditor(): string {
+  // Windows
+  if (process.platform === "win32") {
+    return process.env.EDITOR || "notepad";
+  }
+  // macOS/Linux
+  return process.env.EDITOR || "vi";
+}
 
 /**
  * 主程序类
@@ -198,16 +226,12 @@ class ClaudeCli {
   private async editConfig(): Promise<void> {
     await this.showMainScreen();
     console.log(chalk.yellow("即将打开配置文件..."));
-    const configPath = path.join(
-      process.env.HOME || process.env.USERPROFILE || "",
-      ".claude",
-      "settings.json",
-    );
+    const configPath = path.join(getHomeDir(), ".claude", "settings.json");
     console.log(`配置文件路径: ${configPath}`);
     console.log("");
     await menu.pressEnterToContinue();
 
-    const editor = process.env.EDITOR || "vim";
+    const editor = getDefaultEditor();
     const child = spawn(editor, [configPath], {
       stdio: "inherit",
       shell: true,

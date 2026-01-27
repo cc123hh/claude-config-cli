@@ -1,6 +1,6 @@
-# Claude CLI - TypeScript 版本
+# Claude Config CLI
 
-Claude Code CLI 配置管理工具的 Node.js/TypeScript 重构版本，提供更好的跨平台兼容性和用户体验。
+Claude API 配置管理工具 - 管理 API URL 和 Token 预设的 Node.js/TypeScript CLI 工具。
 
 ## 功能特性
 
@@ -8,7 +8,7 @@ Claude Code CLI 配置管理工具的 Node.js/TypeScript 重构版本，提供�
 - ✅ **类型安全** - TypeScript 提供编译时类型检查
 - ✅ **友好交互** - 使用 inquirer 提供美观的交互式菜单
 - ✅ **彩色输出** - 使用 chalk 实现彩色终端输出
-- ✅ **预设管理** - 支持添加、删除、编辑预设配置
+- ✅ **预设管理** - 支持添加、删除、编辑 API 预设配置
 - ✅ **Token 脱敏** - 自动脱敏显示敏感信息
 - ✅ **JSON 配置** - 预设配置采用 JSON 格式，易于管理
 
@@ -32,7 +32,7 @@ claude-config-cli
 ```bash
 # 克隆项目
 git clone <repository>
-cd claude-cli
+cd claude-config-cli
 
 # 安装依赖
 npm install
@@ -53,7 +53,7 @@ npm run dev
 
 ```
 ╔════════════════════════════════════════╗
-║    Claude Code 配置管理工具              ║
+║    Claude API 配置管理工具               ║
 ╚════════════════════════════════════════╝
 
 当前配置:
@@ -74,12 +74,12 @@ Token:   aab6c23...3a9b
 
 ### 功能说明
 
-1. **从预设配置选择** - 从预设列表中选择并应用配置
-2. **手动输入配置** - 手动输入 URL 和 Token
-3. **管理预设配置** - 添加、删除、编辑预设配置
-4. **查看当前配置** - 显示当前 Claude Code 配置
+1. **从预设配置选择** - 从预设列表中选择并应用 API 配置
+2. **手动输入配置** - 手动输入 API URL 和 Token
+3. **管理预设配置** - 添加、删除、编辑 API 预设
+4. **查看当前配置** - 显示当前 Claude API 配置
 5. **编辑配置文件** - 使用编辑器打开配置文件
-6. **退出** - 退出程序并重新加载 shell 配置
+6. **退出** - 退出程序
 
 ## 预设配置格式
 
@@ -101,17 +101,6 @@ Token:   aab6c23...3a9b
 }
 ```
 
-## 与原 shell 脚本的对比
-
-| 特性     | Shell 脚本        | TypeScript 版本  |
-| -------- | ----------------- | ---------------- |
-| 跨平台   | ❌ 依赖 Unix 工具 | ✅ 原生支持      |
-| 类型检查 | ❌ 无             | ✅ TypeScript    |
-| 交互体验 | ⚠️ 基础           | ✅ inquirer 美化 |
-| 可维护性 | ⚠️ 较低           | ✅ 模块化设计    |
-| 分发方式 | 手动安装          | ✅ npm/npx       |
-| 配置文件 | pipe 分隔         | ✅ JSON 格式     |
-
 ## 技术栈
 
 - **语言**: TypeScript 5.x
@@ -122,12 +111,12 @@ Token:   aab6c23...3a9b
 ## 项目结构
 
 ```
-claude-cli/
+claude-config-cli/
 ├── src/
 │   ├── index.ts              # 主入口
 │   ├── types.ts              # 类型定义
 │   ├── config/
-│   │   └── manager.ts        # Claude 配置管理
+│   │   └── manager.ts        # API 配置管理
 │   ├── presets/
 │   │   └── manager.ts        # 预设配置管理
 │   └── ui/

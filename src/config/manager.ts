@@ -5,7 +5,23 @@
 
 import fs from "fs/promises";
 import path from "path";
+import os from "os";
 import { ClaudeConfig, ConfigInfo } from "../types.js";
+
+/**
+ * 获取用户主目录（跨平台）
+ */
+function getHomeDir(): string {
+  return (
+    process.env.HOME ||
+    process.env.USERPROFILE ||
+    (process.env.HOMEDRIVE && process.env.HOMEPATH
+      ? process.env.HOMEDRIVE + process.env.HOMEPATH
+      : "") ||
+    os.homedir() ||
+    ""
+  );
+}
 
 /**
  * Claude 配置管理器
@@ -15,12 +31,7 @@ export class ClaudeConfigManager {
 
   constructor(configPath?: string) {
     this.configPath =
-      configPath ||
-      path.join(
-        process.env.HOME || process.env.USERPROFILE || "",
-        ".claude",
-        "settings.json",
-      );
+      configPath || path.join(getHomeDir(), ".claude", "settings.json");
   }
 
   /**
