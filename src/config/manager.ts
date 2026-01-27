@@ -102,25 +102,25 @@ export class ClaudeConfigManager {
       config.env.ANTHROPIC_AUTH_TOKEN = token;
     }
     if (models) {
-      if (models.haiku !== undefined) {
-        if (models.haiku) {
-          config.env.ANTHROPIC_DEFAULT_HAIKU_MODEL = models.haiku;
-        } else {
-          delete config.env.ANTHROPIC_DEFAULT_HAIKU_MODEL;
-        }
-      }
-      if (models.sonnet !== undefined) {
-        if (models.sonnet) {
-          config.env.ANTHROPIC_DEFAULT_SONNET_MODEL = models.sonnet;
-        } else {
-          delete config.env.ANTHROPIC_DEFAULT_SONNET_MODEL;
-        }
-      }
-      if (models.opus !== undefined) {
-        if (models.opus) {
-          config.env.ANTHROPIC_DEFAULT_OPUS_MODEL = models.opus;
-        } else {
-          delete config.env.ANTHROPIC_DEFAULT_OPUS_MODEL;
+      // 模型配置映射：模型字段名 -> 环境变量名
+      const modelConfigMap: Record<
+        string,
+        keyof typeof config.env
+      > = {
+        haiku: "ANTHROPIC_DEFAULT_HAIKU_MODEL",
+        sonnet: "ANTHROPIC_DEFAULT_SONNET_MODEL",
+        opus: "ANTHROPIC_DEFAULT_OPUS_MODEL",
+      };
+
+      // 统一处理三个模型的配置
+      for (const [modelKey, envKey] of Object.entries(modelConfigMap)) {
+        const value = models[modelKey as keyof typeof models];
+        if (value !== undefined) {
+          if (value) {
+            config.env[envKey] = value;
+          } else {
+            delete config.env[envKey];
+          }
         }
       }
     }

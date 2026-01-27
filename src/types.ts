@@ -54,4 +54,9 @@ export interface PresetInfo {
   name: string;
   url: string;
   token?: string;
+  models?: {
+    haiku?: string;
+    sonnet?: string;
+    opus?: string;
+  };
 }

@@ -4,6 +4,10 @@
  */
 
 import chalk from "chalk";
+import { ClaudeConfigManager } from "../config/manager.js";
+
+// 重新导出 maskToken 以便使用
+export const maskToken = ClaudeConfigManager.maskToken;
 
 /**
  * 显示标题
@@ -71,56 +75,6 @@ export function showCurrentConfig(
   }
 
   console.log(chalk.gray("└────────────────────────────────────────────┘"));
-  console.log("");
-}
-
-/**
- * Token 脱敏处理
- */
-export function maskToken(token: string): string {
-  if (!token || token.length <= 12) {
-    return "****";
-  }
-  return `${token.slice(0, 8)}...${token.slice(-4)}`;
-}
-
-/**
- * 显示主菜单
- */
-export function showMenu(): void {
-  console.log(chalk.bold("请选择操作:"));
-  console.log("");
-  console.log("  1) 从预设配置选择");
-  console.log("  2) 手动输入配置");
-  console.log("  3) 管理预设配置");
-  console.log("  4) 查看当前配置");
-  console.log("  5) 编辑配置文件");
-  console.log("  6) 退出");
-  console.log("");
-}
-
-/**
- * 显示预设列表
- */
-export function showPresets(presets: Array<{ name: string }>): void {
-  presets.forEach((preset, index) => {
-    console.log(`  ${index + 1}) ${chalk.yellow(preset.name)}`);
-  });
-  console.log("  0) 返回主菜单");
-  console.log("");
-}
-
-/**
- * 显示预设管理子菜单
- */
-export function showPresetManageMenu(): void {
-  console.log(chalk.bold("管理预设配置:"));
-  console.log("");
-  console.log("  1) 列出所有预设");
-  console.log("  2) 添加新预设");
-  console.log("  3) 删除预设");
-  console.log("  4) 编辑预设");
-  console.log("  0) 返回主菜单");
   console.log("");
 }
 
@@ -210,13 +164,6 @@ export function showWarning(message: string): void {
 }
 
 /**
- * 显示确认提示
- */
-export function showConfirm(message: string): void {
-  console.log(message);
-}
-
-/**
  * 显示分隔线
  */
 export function showSection(title: string): void {
@@ -241,57 +188,6 @@ export function showApplyConfig(
     console.log(chalk.yellow(`Token:    ${maskToken(token)}`));
   }
   console.log("");
-}
-
-/**
- * 显示输入提示
- */
-export async function showInputPrompt(prompt: string): Promise<string> {
-  process.stdout.write(chalk.yellow(`${prompt}: `));
-  // 使用 readline 获取输入
-  const readline = require("readline");
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-  });
-  return new Promise((resolve) => {
-    rl.question("", (answer: string) => {
-      rl.close();
-      resolve(answer);
-    });
-  });
-}
-
-/**
- * 显示确认提示
- */
-export function showConfirmPrompt(message: string): Promise<boolean> {
-  const readline = require("readline");
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-  });
-  return new Promise((resolve) => {
-    rl.question(`${message} (y/N): `, (answer: string) => {
-      rl.close();
-      resolve(answer.toLowerCase() === "y");
-    });
-  });
-}
-
-/**
- * 等待用户按键继续
- */
-export function waitForContinue(): void {
-  process.stdout.write("按回车键继续...");
-  const readline = require("readline");
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-  });
-  rl.question("", () => {
-    rl.close();
-  });
 }
 
 /**

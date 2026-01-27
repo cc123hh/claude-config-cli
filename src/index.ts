@@ -6,11 +6,14 @@
  */
 
 import { spawn } from "child_process";
+import inquirer from "inquirer";
+import chalk from "chalk";
+
 import { ClaudeConfigManager, ConfigParseError } from "./config/manager.js";
 import { PresetManager } from "./presets/manager.js";
+import { ConfigInfo } from "./types.js";
 import * as display from "./ui/display.js";
 import * as menu from "./ui/menu.js";
-import inquirer from "inquirer";
 
 /**
  * 获取默认编辑器（跨平台）
@@ -56,6 +59,19 @@ class ClaudeCli {
     console.clear();
     display.showHeader();
     const config = await this.configManager.getCurrentConfig();
+    display.showCurrentConfig(config.url, config.token, {
+      haiku: config.haikuModel,
+      sonnet: config.sonnetModel,
+      opus: config.opusModel,
+    });
+  }
+
+  /**
+   * 渲染配置头部（用于菜单回调）
+   */
+  private renderConfigHeader(config: ConfigInfo): void {
+    console.clear();
+    display.showHeader();
     display.showCurrentConfig(config.url, config.token, {
       haiku: config.haikuModel,
       sonnet: config.sonnetModel,
@@ -226,17 +242,7 @@ class ClaudeCli {
     console.log("");
     await menu.pressEnterToContinue();
 
-    const editor = getDefaultEditor();
-    const child = spawn(editor, [presetsPath], {
-      stdio: "inherit",
-      shell: true,
-    });
-
-    return new Promise((resolve) => {
-      child.on("close", () => {
-        resolve();
-      });
-    });
+    await this.openEditor(presetsPath);
   }
 
   /**
@@ -250,17 +256,7 @@ class ClaudeCli {
     console.log("");
     await menu.pressEnterToContinue();
 
-    const editor = getDefaultEditor();
-    const child = spawn(editor, [configPath], {
-      stdio: "inherit",
-      shell: true,
-    });
-
-    return new Promise((resolve) => {
-      child.on("close", () => {
-        resolve();
-      });
-    });
+    await this.openEditor(configPath);
   }
 
   /**
@@ -280,25 +276,15 @@ class ClaudeCli {
    */
   private async mainLoop(): Promise<void> {
     while (this.running) {
-      // 首次渲染头部
-      console.clear();
+      // 获取当前配置
       const config = await this.configManager.getCurrentConfig();
-      display.showHeader();
-      display.showCurrentConfig(config.url, config.token, {
-        haiku: config.haikuModel,
-        sonnet: config.sonnetModel,
-        opus: config.opusModel,
-      });
+
+      // 首次渲染头部
+      this.renderConfigHeader(config);
 
       // 传递 renderHeader 函数，让菜单在切换时可以重新渲染
       const choice = await menu.showMainMenu(() => {
-        console.clear();
-        display.showHeader();
-        display.showCurrentConfig(config.url, config.token, {
-          haiku: config.haikuModel,
-          sonnet: config.sonnetModel,
-          opus: config.opusModel,
-        });
+        this.renderConfigHeader(config);
       });
 
       switch (choice) {
@@ -319,9 +305,26 @@ class ClaudeCli {
   }
 
   /**
-   * 处理配置文件解析错误
+   * 打开编辑器编辑文件
    */
-  private async handleConfigParseError(error: ConfigParseError): Promise<void> {
+  private async openEditor(filePath: string): Promise<void> {
+    const editor = getDefaultEditor();
+    const child = spawn(editor, [filePath], {
+      stdio: "inherit",
+      shell: true,
+    });
+
+    await new Promise<void>((resolve) => {
+      child.on("close", () => {
+        resolve();
+      });
+    });
+  }
+
+  /**
+   * 处理配置文件解析错误，返回是否应该重试
+   */
+  private async handleConfigParseError(error: ConfigParseError): Promise<boolean> {
     console.clear();
     console.log(
       chalk.red("╔══════════════════════════════════════════════════════════╗"),
@@ -355,48 +358,41 @@ class ClaudeCli {
 
     if (choice === "edit") {
       console.log(chalk.yellow("\n正在打开编辑器..."));
-      const editor = getDefaultEditor();
-      const child = spawn(editor, [error.configPath], {
-        stdio: "inherit",
-        shell: true,
-      });
-
-      await new Promise<void>((resolve) => {
-        child.on("close", () => {
-          resolve();
-        });
-      });
-
-      // 编辑器关闭后重新尝试运行
+      await this.openEditor(error.configPath);
       console.log(chalk.green("\n编辑器已关闭，重新加载配置...\n"));
-      await this.run();
-    } else {
-      console.log(chalk.yellow("\n请手动修复配置文件后重新运行。"));
-      console.log(chalk.gray(`文件路径: ${error.configPath}`));
-      process.exit(1);
+      return true; // 返回 true 表示应该重试
     }
+    // 用户选择退出
+    console.log(chalk.yellow("\n请手动修复配置文件后重新运行。"));
+    console.log(chalk.gray(`文件路径: ${error.configPath}`));
+    process.exit(1);
   }
 
   /**
    * 运行程序
    */
   async run(): Promise<void> {
-    try {
-      await this.checkDependencies();
-      await this.mainLoop();
-    } catch (error) {
-      if (error instanceof ConfigParseError) {
-        await this.handleConfigParseError(error);
-        return;
+    // 使用循环处理配置解析错误，避免递归调用
+    while (true) {
+      try {
+        await this.checkDependencies();
+        await this.mainLoop();
+        break; // 正常退出
+      } catch (error) {
+        if (error instanceof ConfigParseError) {
+          const shouldRetry = await this.handleConfigParseError(error);
+          if (!shouldRetry) {
+            return; // 用户选择退出
+          }
+          // 继续循环，重试运行
+        } else {
+          console.error("程序运行出错:", error);
+          process.exit(1);
+        }
       }
-      console.error("程序运行出错:", error);
-      process.exit(1);
     }
   }
 }
-
-// 导入 chalk 用于主程序
-import chalk from "chalk";
 
 // 运行程序
 const cli = new ClaudeCli();

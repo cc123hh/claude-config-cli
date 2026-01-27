@@ -7,7 +7,6 @@ import fs from "fs/promises";
 import path from "path";
 import os from "os";
 import { Preset, PresetInfo, PresetsFile } from "../types.js";
-import fsSync from "fs";
 
 /**
  * 获取默认预设文件路径 ~/.claude/presets.json
@@ -99,30 +98,6 @@ export class PresetManager {
   }
 
   /**
-   * 获取预设信息
-   */
-  getPresetInfo(name: string): PresetInfo | null {
-    const presets = JSON.parse(
-      fsSync.readFileSync(this.presetsPath, "utf-8"),
-    ) as PresetsFile;
-    const preset = presets.presets.find((p) => p.name === name);
-    if (!preset) return null;
-    return {
-      name: preset.name,
-      url: preset.url,
-      token: preset.token,
-    };
-  }
-
-  /**
-   * 根据名称查找预设索引
-   */
-  async findPresetIndex(name: string): Promise<number> {
-    const presets = await this.loadPresets();
-    return presets.findIndex((p) => p.name === name);
-  }
-
-  /**
    * 获取所有预设
    */
   async getAllPresets(): Promise<Preset[]> {
@@ -138,6 +113,7 @@ export class PresetManager {
       name: p.name,
       url: p.url,
       token: p.token,
+      models: p.models,
     }));
   }
 
