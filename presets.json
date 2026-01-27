@@ -1,3 +1,20 @@
 {
-  "presets": []
+  "presets": [
+    {
+      "name": "Anthropic 官方",
+      "url": "https://api.anthropic.com"
+    },
+    {
+      "name": "Kimi For Coding",
+      "url": "https://api.kimi.com/coding/"
+    },
+    {
+      "name": "智谱 AI (BigModel)",
+      "url": "https://open.bigmodel.cn/api/anthropic"
+    },
+    {
+      "name": "本地代理 (localhost)",
+      "url": "http://localhost:8000"
+    }
+  ]
 }

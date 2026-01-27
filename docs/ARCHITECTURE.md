@@ -247,8 +247,7 @@ interface PresetsFile {
   "presets": [
     {
       "name": "智谱 AI (BigModel)",
-      "url": "https://open.bigmodel.cn/api/anthropic",
-      "token": "aab6c231db5d48518f5d7bacd21f5e48.jXkxrAN2PJLr3a9b"
+      "url": "https://open.bigmodel.cn/api/anthropic"
     },
     {
       "name": "Anthropic 官方",
