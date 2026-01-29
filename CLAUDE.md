@@ -131,3 +131,52 @@ npx ts-node test/test-suite.ts
    - 使用 `npm run prepublishOnly` 自动编译
    - CLI 命令为 `ccc`
    - 使用软链接 `ccc -> claude-cli` 便于开发
+   - 自动发布脚本：`./scripts/publish.sh [patch|minor|major]`
+
+## 发布脚本
+
+### 本地发布
+
+```bash
+# 发布 patch 版本 (0.0.1 -> 0.0.2)
+npm run publish:patch
+
+# 发布 minor 版本 (0.0.1 -> 0.1.0)
+npm run publish:minor
+
+# 发布 major 版本 (0.0.1 -> 1.0.0)
+npm run publish:major
+
+# 或直接运行脚本
+./scripts/publish.sh patch
+```
+
+脚本会自动执行：
+1. 检查 Git 状态（提示未提交修改）
+2. 运行测试套件
+3. 编译项目
+4. 检查 dist 目录
+5. 检查 npm 登录状态
+6. 更新版本号
+7. 提交 Git 并创建标签
+8. 推送到远程（可选）
+9. 发布到 npm
+10. 验证发布
+
+### CI/CD 自动发布
+
+GitHub Actions 工作流 `.github/workflows/publish.yml` 配置：
+
+1. 在 GitHub 仓库设置中添加 `NPM_TOKEN` Secret
+2. 推送标签触发自动发布：
+
+```bash
+# 创建并推送标签
+git tag -a v0.1.0 -m "Release v0.1.0"
+git push origin v0.1.0
+```
+
+GitHub Actions 会自动：
+- 运行测试
+- 编译项目
+- 发布到 npm

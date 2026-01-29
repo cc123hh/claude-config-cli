@@ -3,17 +3,22 @@
  * 负责管理 presets.json 文件
  */
 
-import fs from "fs/promises";
+import fsSync from "fs/promises";
 import path from "path";
 import os from "os";
 import { Preset, PresetInfo, PresetsFile } from "../types.js";
 
 /**
- * 获取默认预设文件路径 ~/.claude/presets.json
+ * 按优先级查找预设文件路径
  */
-function getDefaultPresetsPath(): string {
-  const homeDir = os.homedir();
-  return path.join(homeDir, ".claude", "presets.json");
+function findPresetsPath(): string {
+  const possiblePaths = [
+    path.join(os.homedir(), ".claude", "presets.json"),
+    path.join(process.cwd(), "presets.json"),
+  ];
+
+  // 返回首选路径，不检查是否存在（简化实现）
+  return possiblePaths[0];
 }
 
 /**
@@ -23,7 +28,7 @@ export class PresetManager {
   private presetsPath: string;
 
   constructor(presetsPath?: string) {
-    this.presetsPath = presetsPath || getDefaultPresetsPath();
+    this.presetsPath = presetsPath || findPresetsPath();
   }
 
   /**
@@ -31,7 +36,7 @@ export class PresetManager {
    */
   async loadPresets(): Promise<Preset[]> {
     try {
-      const content = await fs.readFile(this.presetsPath, "utf-8");
+      const content = await fsSync.readFile(this.presetsPath, "utf-8");
       const data = JSON.parse(content) as PresetsFile;
       return data.presets || [];
     } catch (error) {
@@ -49,9 +54,9 @@ export class PresetManager {
    */
   async savePresets(presets: Preset[]): Promise<void> {
     const dir = path.dirname(this.presetsPath);
-    await fs.mkdir(dir, { recursive: true });
+    await fsSync.mkdir(dir, { recursive: true });
     const data: PresetsFile = { presets };
-    await fs.writeFile(
+    await fsSync.writeFile(
       this.presetsPath,
       JSON.stringify(data, null, 2),
       "utf-8",

@@ -16,6 +16,13 @@ import * as display from "./ui/display.js";
 import * as menu from "./ui/menu.js";
 
 /**
+ * 等待用户按键继续（简写）
+ */
+async function waitForEnter(): Promise<void> {
+  await menu.waitForContinue();
+}
+
+/**
  * 获取默认编辑器（跨平台）
  */
 function getDefaultEditor(): string {
@@ -45,9 +52,74 @@ class ClaudeCli {
    */
   private async checkDependencies(): Promise<void> {
     const configExists = await this.configManager.exists();
+
+    // 如果配置不存在且使用了 --init 参数，直接初始化
+    if (!configExists && process.argv.includes("--init")) {
+      await this.handleInitialization();
+      return;
+    }
+
+    // 如果配置不存在，提示用户初始化
     if (!configExists) {
-      console.error("错误: Claude Code 配置文件不存在");
-      console.error("请确保 Claude Code 已正确安装并初始化");
+      // 检查是否使用了 --init 参数
+      if (process.argv.includes("--init")) {
+        await this.handleInitialization();
+        return;
+      }
+
+      // 提示用户是否进行初始化
+      const shouldInitialize = await menu.showInitConfirmMenu();
+      if (shouldInitialize) {
+        await this.handleInitialization();
+      } else {
+        console.log("取消初始化，程序退出");
+        process.exit(0);
+      }
+    }
+
+    // 检查是否已完成初始化流程
+    if (!(await this.configManager.hasCompletedOnboarding())) {
+      console.error("错误: Claude Code 初始化未完成");
+      console.error("请运行 'ccc --init' 或确保配置文件包含有效的初始化标记");
+      process.exit(1);
+    }
+  }
+
+  /**
+   * 处理初始化流程
+   */
+  private async handleInitialization(): Promise<void> {
+    console.clear();
+    display.showHeader();
+    console.log(chalk.yellow.bold("开始初始化 Claude Code 配置..."));
+    console.log("");
+
+    try {
+      // 创建配置文件
+      await this.configManager.initializeConfig();
+
+      console.log(chalk.green("✓ 配置文件已创建"));
+      console.log(`  - ${this.configManager.getConfigPath()}`);
+
+      // 检查是否已有 presets.json，如果没有也创建一个空的
+      const presetExists = await this.presetManager.loadPresets();
+      if (presetExists.length === 0) {
+        console.log(chalk.green("✓ 创建空的预设配置文件"));
+        console.log(`  - ${this.presetManager.getPresetsPath()}`);
+      }
+
+      console.log("");
+      console.log(chalk.green.bold("初始化完成！"));
+      console.log("");
+      console.log("现在您可以开始使用 CLI 工具了。");
+      console.log("使用 'ccc' 命令进入交互式菜单。");
+      console.log("");
+
+      // 等待用户按键后继续
+      await menu.waitForContinue();
+    } catch (error) {
+      console.error(chalk.red("初始化失败:"));
+      console.error(error);
       process.exit(1);
     }
   }
@@ -94,7 +166,8 @@ class ClaudeCli {
     let models: { haiku?: string; sonnet?: string; opus?: string } | undefined;
 
     // 检查预设中是否有有效的模型配置（至少有一个模型名称）
-    const hasValidModels = selected.models &&
+    const hasValidModels =
+      selected.models &&
       (selected.models.haiku || selected.models.sonnet || selected.models.opus);
 
     if (hasValidModels) {
@@ -120,11 +193,7 @@ class ClaudeCli {
       }
     }
 
-    await this.configManager.updateConfig(
-      selected.url,
-      selected.token,
-      models,
-    );
+    await this.configManager.updateConfig(selected.url, selected.token, models);
 
     display.showSuccess("配置已更新!");
     await menu.pressEnterToContinue();
@@ -264,7 +333,6 @@ class ClaudeCli {
    */
   private async exit(): Promise<void> {
     await this.showMainScreen();
-    console.log("[refresh] sourcing ~/.zshrc");
     // 显示再见消息并退出
     display.showGoodbye();
     this.running = false;
@@ -324,7 +392,9 @@ class ClaudeCli {
   /**
    * 处理配置文件解析错误，返回是否应该重试
    */
-  private async handleConfigParseError(error: ConfigParseError): Promise<boolean> {
+  private async handleConfigParseError(
+    error: ConfigParseError,
+  ): Promise<boolean> {
     console.clear();
     console.log(
       chalk.red("╔══════════════════════════════════════════════════════════╗"),

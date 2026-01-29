@@ -510,6 +510,30 @@ export async function inputModels(currentModels?: {
 }
 
 /**
+ * 显示初始化确认菜单
+ */
+export async function showInitConfirmMenu(): Promise<boolean> {
+  console.clear();
+  display.showHeader();
+  console.log(chalk.yellow.bold("检测到未初始化的 Claude Code 环境"));
+  console.log("");
+  console.log("当前没有找到 Claude Code 的配置文件。");
+  console.log("需要初始化配置文件才能使用 CLI 工具。");
+  console.log("");
+
+  const answer = await inquirer.prompt([
+    {
+      type: "confirm",
+      name: "initialize",
+      message: "是否现在初始化配置文件？",
+      default: true,
+    },
+  ]);
+
+  return answer.initialize;
+}
+
+/**
  * 等待用户按键继续（简写）
  */
 export async function pressEnterToContinue(): Promise<void> {

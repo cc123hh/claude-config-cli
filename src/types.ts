@@ -48,6 +48,20 @@ export interface ConfigInfo {
 }
 
 /**
+ * 初始化配置接口
+ */
+export interface ClaudeOnboardingConfig {
+  hasCompletedOnboarding: boolean;
+}
+
+/**
+ * 带初始化标记的配置接口（向后兼容）
+ */
+export interface ClaudeConfigWithOnboarding extends ClaudeConfig {
+  hasCompletedOnboarding?: boolean;
+}
+
+/**
  * 预设信息
  */
 export interface PresetInfo {

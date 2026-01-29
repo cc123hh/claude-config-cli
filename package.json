@@ -15,7 +15,10 @@
     "dev": "ts-node src/index.ts",
     "start": "node dist/index.js",
     "test": "npm run build && npx ts-node test/test-suite.ts",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "npm run build",
+    "publish:patch": "./scripts/publish.sh patch",
+    "publish:minor": "./scripts/publish.sh minor",
+    "publish:major": "./scripts/publish.sh major"
   },
   "keywords": [
     "claude",
@@ -40,8 +43,8 @@
   },
   "devDependencies": {
     "@types/inquirer": "^9.0.7",
-    "@types/node": "^20.11.0",
-    "typescript": "^5.3.3",
-    "ts-node": "^10.9.2"
+    "@types/node": "^20.19.30",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.3.3"
   }
 }
